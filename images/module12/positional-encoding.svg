@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 343" role="img" aria-labelledby="title desc">
+  <title id="title">Sinusoidal positional encoding for width 8, drawn as four clock hands</title>
+  <desc id="desc">Left: a pair (sin theta, cos theta) is a point on a circle, drawn as a clock hand at angle theta measured clockwise from the top. Right: the four pairs of PE(t), with angles t, t/10, t/100 and t/1000, drawn as four hands for positions 0, 1, 2, 3, 4 and 47. The first hand turns by 57 degrees per position, the others ten, a hundred and a thousand times slower. Compared with position 3, position 4 differs clearly on the first hand only. Position 47 reads the same as position 3 on the first hand, and differs on the second and third hands.</desc>
+  <g font-family="Rubik, Arial, sans-serif" font-size="19" fill="#354046">
+    <!-- One pair of coordinates is one clock hand -->
+    <g text-anchor="middle" fill="#005ea8" font-size="20">
+      <text x="128" y="28">a pair (sin <tspan font-style="italic">θ</tspan>, cos <tspan font-style="italic">θ</tspan>)</text>
+      <text x="128" y="54">is a hand at angle <tspan font-style="italic">θ</tspan></text>
+    </g>
+    <circle cx="128" cy="172" r="78" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M128,172 V94" stroke="#6b7780" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
+    <path d="M128,142 A30,30 0 0 1 152.6,154.8" stroke="#354046" stroke-width="1.5" fill="none"/>
+    <text x="147" y="135" text-anchor="middle" font-size="20"><tspan font-style="italic">θ</tspan></text>
+    <path d="M128,172 H191.9 V127.3" stroke="#354046" stroke-width="1.5" fill="none"/>
+    <text x="159.9" y="193" text-anchor="middle" font-size="18">sin <tspan font-style="italic">θ</tspan></text>
+    <text x="213" y="155.6" font-size="18">cos <tspan font-style="italic">θ</tspan></text>
+    <path d="M128,172 L191.9,127.3" stroke="#005ea8" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <circle cx="128" cy="172" r="5" fill="#005ea8"/>
+    <circle cx="191.9" cy="127.3" r="5.5" fill="#005ea8"/>
+    <g text-anchor="middle" font-size="16" fill="#6b7780">
+      <text x="128" y="282"><tspan font-style="italic">θ</tspan> = 0: the hand points up</text>
+      <text x="128" y="304">larger <tspan font-style="italic">θ</tspan>: it turns clockwise</text>
+    </g>
+    <path d="M276,16 V317" stroke="#d7e0e7" stroke-width="1.5" fill="none"/>
+    <!-- The four pairs of PE(t), one row each -->
+    <text x="296" y="28" font-size="20" fill="#005ea8">the four pairs of PE(<tspan font-style="italic">t</tspan>)</text>
+    <text x="296" y="80" font-size="20" fill="#005ea8">sin(<tspan font-style="italic">t</tspan>), cos(<tspan font-style="italic">t</tspan>)</text>
+    <text x="296" y="102" font-size="15" fill="#6b7780">fast: 1 turn per 6.3 positions</text>
+    <text x="296" y="147" font-size="20" fill="#005ea8">sin(<tspan font-style="italic">t</tspan>/10), cos(<tspan font-style="italic">t</tspan>/10)</text>
+    <text x="296" y="169" font-size="15" fill="#6b7780">1 turn per 63 positions</text>
+    <text x="296" y="214" font-size="20" fill="#005ea8">sin(<tspan font-style="italic">t</tspan>/100), cos(<tspan font-style="italic">t</tspan>/100)</text>
+    <text x="296" y="236" font-size="15" fill="#6b7780">1 turn per 628 positions</text>
+    <text x="296" y="281" font-size="20" fill="#005ea8">sin(<tspan font-style="italic">t</tspan>/1000), cos(<tspan font-style="italic">t</tspan>/1000)</text>
+    <text x="296" y="303" font-size="15" fill="#6b7780">slow: 1 turn per 6283 positions</text>
+    <rect x="852" y="6" width="80" height="311" rx="8" fill="#f6edf6"/>
+    <text x="580" y="28" text-anchor="middle" font-size="20" fill="#354046"><tspan font-style="italic">t</tspan> = 0</text>
+    <text x="684" y="28" text-anchor="middle" font-size="20" fill="#354046"><tspan font-style="italic">t</tspan> = 1</text>
+    <text x="788" y="28" text-anchor="middle" font-size="20" fill="#354046"><tspan font-style="italic">t</tspan> = 2</text>
+    <text x="892" y="28" text-anchor="middle" font-size="20" fill="#800080"><tspan font-style="italic">t</tspan> = 3</text>
+    <text x="892" y="45" text-anchor="middle" font-size="14" fill="#6b7780">reference</text>
+    <text x="996" y="28" text-anchor="middle" font-size="20" fill="#354046"><tspan font-style="italic">t</tspan> = 4</text>
+    <text x="996" y="45" text-anchor="middle" font-size="14" fill="#6b7780">next to 3</text>
+    <text x="1136" y="28" text-anchor="middle" font-size="20" fill="#354046"><tspan font-style="italic">t</tspan> = 47</text>
+    <text x="1136" y="45" text-anchor="middle" font-size="14" fill="#6b7780">44 further</text>
+    <text x="1066" y="88" text-anchor="middle" font-size="24" fill="#6b7780">…</text>
+    <text x="1066" y="155" text-anchor="middle" font-size="24" fill="#6b7780">…</text>
+    <text x="1066" y="222" text-anchor="middle" font-size="24" fill="#6b7780">…</text>
+    <text x="1066" y="289" text-anchor="middle" font-size="24" fill="#6b7780">…</text>
+    <!-- Dials: hand r at position t points at angle t / 10^r, clockwise from the top -->
+    <circle cx="580" cy="82" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M580,54 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M580,82 L580.0,58.5" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="580" cy="82" r="3.5" fill="#005ea8"/>
+    <circle cx="684" cy="82" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M684,54 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M684,82 L703.8,69.3" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="684" cy="82" r="3.5" fill="#005ea8"/>
+    <circle cx="788" cy="82" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M788,54 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M788,82 L809.4,91.8" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="788" cy="82" r="3.5" fill="#005ea8"/>
+    <circle cx="892" cy="82" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M892,54 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M892,82 L895.3,105.3" stroke="#800080" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="892" cy="82" r="3.5" fill="#800080"/>
+    <circle cx="996" cy="82" r="28" fill="#fdeedd" stroke="#e0a060" stroke-width="2.5"/>
+    <path d="M996,54 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M996,82 L978.2,97.4" stroke="#c25e00" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="996" cy="82" r="3.5" fill="#c25e00"/>
+    <circle cx="1136" cy="82" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M1136,54 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M1136,82 L1138.9,105.3" stroke="#7a868f" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="1136" cy="82" r="3.5" fill="#7a868f"/>
+    <circle cx="580" cy="149" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M580,121 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M580,149 L580.0,125.5" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="580" cy="149" r="3.5" fill="#005ea8"/>
+    <circle cx="684" cy="149" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M684,121 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M684,149 L686.3,125.6" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="684" cy="149" r="3.5" fill="#005ea8"/>
+    <circle cx="788" cy="149" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M788,121 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M788,149 L792.7,125.9" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="788" cy="149" r="3.5" fill="#005ea8"/>
+    <circle cx="892" cy="149" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M892,121 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M892,149 L899.0,126.5" stroke="#800080" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="892" cy="149" r="3.5" fill="#800080"/>
+    <circle cx="996" cy="149" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M996,121 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M996,149 L1005.2,127.3" stroke="#7a868f" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="996" cy="149" r="3.5" fill="#7a868f"/>
+    <circle cx="1136" cy="149" r="28" fill="#fdeedd" stroke="#e0a060" stroke-width="2.5"/>
+    <path d="M1136,121 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M1136,149 L1112.5,149.3" stroke="#c25e00" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="1136" cy="149" r="3.5" fill="#c25e00"/>
+    <circle cx="580" cy="216" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M580,188 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M580,216 L580.0,192.5" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="580" cy="216" r="3.5" fill="#005ea8"/>
+    <circle cx="684" cy="216" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M684,188 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M684,216 L684.2,192.5" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="684" cy="216" r="3.5" fill="#005ea8"/>
+    <circle cx="788" cy="216" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M788,188 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M788,216 L788.5,192.5" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="788" cy="216" r="3.5" fill="#005ea8"/>
+    <circle cx="892" cy="216" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M892,188 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M892,216 L892.7,192.5" stroke="#800080" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="892" cy="216" r="3.5" fill="#800080"/>
+    <circle cx="996" cy="216" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M996,188 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M996,216 L996.9,192.5" stroke="#7a868f" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="996" cy="216" r="3.5" fill="#7a868f"/>
+    <circle cx="1136" cy="216" r="28" fill="#fdeedd" stroke="#e0a060" stroke-width="2.5"/>
+    <path d="M1136,188 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M1136,216 L1146.7,195.0" stroke="#c25e00" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="1136" cy="216" r="3.5" fill="#c25e00"/>
+    <circle cx="580" cy="283" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M580,255 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M580,283 L580.0,259.5" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="580" cy="283" r="3.5" fill="#005ea8"/>
+    <circle cx="684" cy="283" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M684,255 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M684,283 L684.0,259.5" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="684" cy="283" r="3.5" fill="#005ea8"/>
+    <circle cx="788" cy="283" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M788,255 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M788,283 L788.0,259.5" stroke="#005ea8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="788" cy="283" r="3.5" fill="#005ea8"/>
+    <circle cx="892" cy="283" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M892,255 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M892,283 L892.1,259.5" stroke="#800080" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="892" cy="283" r="3.5" fill="#800080"/>
+    <circle cx="996" cy="283" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M996,255 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M996,283 L996.1,259.5" stroke="#7a868f" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="996" cy="283" r="3.5" fill="#7a868f"/>
+    <circle cx="1136" cy="283" r="28" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M1136,255 v6" stroke="#6b7780" stroke-width="1.5"/>
+    <path d="M1136,283 L1137.1,259.5" stroke="#7a868f" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="1136" cy="283" r="3.5" fill="#7a868f"/>
+    <!-- Legend -->
+    <text x="540" y="336" font-size="16">compared with <tspan font-style="italic">t</tspan> = 3:</text>
+    <circle cx="706" cy="330" r="9" fill="#fdeedd" stroke="#e0a060" stroke-width="2"/>
+    <path d="M706,330 l5,-4" stroke="#c25e00" stroke-width="3" stroke-linecap="round"/>
+    <text x="722" y="336" font-size="16">clearly different</text>
+    <circle cx="880" cy="330" r="9" fill="#f4f8fb" stroke="#b8c7d3" stroke-width="1.5"/>
+    <path d="M880,330 l5,-4" stroke="#7a868f" stroke-width="3" stroke-linecap="round"/>
+    <text x="896" y="336" font-size="16">nearly the same</text>
+  </g>
+</svg>

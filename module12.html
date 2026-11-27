@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <title>Module 12 - Attention and Transformers [Marc Lelarge]</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description"
+    content="Dataflowr Module 12: attention with RNNs, self-attention, Transformer blocks, and PyTorch practicals.">
+  <link rel="stylesheet" href="./assets/katex.min.css">
+  <link rel="stylesheet" href="./assets/slides.css">
+  <link rel="stylesheet" href="./assets/grid.css">
+  <link rel="stylesheet" href="./assets/module12.css">
+</head>
+
+<body>
+  <textarea id="source" hidden>
+class: center, middle, title-slide
+count: false
+
+# Module 12
+## Attention and Transformers
+
+<br/>
+.bold[Marc Lelarge]
+
+[Deep Learning Do It Yourself](https://dataflowr.github.io/website/)
+
+???
+Based on Module 12: https://dataflowr.github.io/website/modules/12-attention/
+Prerequisites: vectors, matrix multiplication, softmax, PyTorch tensors, and recurrent neural networks from Module 11.
+
+---
+name: roadmap
+
+# Attention and Transformers
+
+1. **Attention with RNNs**: a context for each output token
+2. **Queries, keys and values**: attention as a weighted average
+3. **Self-attention**: tensor shapes, masks and multiple heads
+4. **Transformer blocks**: normalization, MLPs and positions
+5. **Practicals**: translation, identity maps and histograms
+
+.takeaway[By the end, you should be able to write an attention layer and explain which axes each operation uses.]
+
+.citation[Course material: [Module 12](https://dataflowr.github.io/website/modules/12-attention/)]
+
+---
+name: seq2seq
+
+# Sequence-to-sequence prediction
+
+An input sequence and its output can have **different lengths**.
+
+.diagram[![An encoder compresses the input into a context vector, then a recurrent decoder generates the output.](images/module12/seq2seq.svg)]
+
+$$p(y_1,\ldots,y_S\mid x_1,\ldots,x_T)
+=\prod_{i=1}^{S}p(y_i\mid y_{<i},x_1,\ldots,x_T)$$
+
+Translation is an example. The same factorization also applies to other sequence tasks.
+
+???
+Recall the autoregressive factorization. During generation, the decoder receives its previous output and stops at an end-of-sequence token. The diagram is schematic: word tokenization and the two sequence lengths need not match.
+
+---
+
+# A single context vector
+
+In a basic encoder–decoder, the encoder compresses the whole input into one vector $c$.
+
+$$h_t=f_{\mathrm{enc}}(h_{t-1},x_t),\qquad c=h_T$$
+
+$$s_i=f_{\mathrm{dec}}(s_{i-1},y_{i-1},c)$$
+
+- The same $c$ must support **every** output step.
+- A longer input still has to fit into that fixed-size vector.
+- The decoder cannot directly select an earlier encoder state.
+
+.takeaway[Attention gives each decoding step access to all encoder states.]
+
+.citation[Bahdanau, Cho and Bengio, [Neural Machine Translation by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473), ICLR 2015]
+
+---
+class: token-context
+
+# A context for each output token
+
+At step $i$, the decoder state $s_{i-1}$ chooses weights over **all encoder states**.
+
+.diagram[![Encoder states on the left, decoder states on the right, and two contexts between them. Decoder state s1 gives the largest weight to love; the weighted sum c2 feeds s2, which outputs aime. State s3 gives the largest weight to deep; c4 feeds s4, which outputs profond.](images/module12/rnn-attention.svg)]
+
+$$c_i=\sum_{j=1}^{T}\alpha_{ij}h_j,
+\qquad \alpha_{ij}\geq 0,\qquad \sum_{j=1}^{T}\alpha_{ij}=1$$
+
+.takeaway[Each output step reads the **same encoder states** with its **own weights and context**.]
+
+.citation[Illustrative weights. Bahdanau, Cho and Bengio, [Neural Machine Translation by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473), ICLR 2015]
+
+???
+Compare two steps while translating "I love deep learning" as "J'aime l'apprentissage profond". At step 2, s_1 determines a distribution that emphasizes h_2, the encoder state at "love". At step 4, s_3 determines a different distribution that emphasizes h_3, at "deep". Each row sums to one, and every state contributes to its weighted context.
+The diagram's "weighted sum" arrows multiply each displayed weight by the corresponding encoder vector h_j and add the results. The context vectors are therefore c_2 = 0.05 h_1 + 0.85 h_2 + 0.05 h_3 + 0.05 h_4 and c_4 = 0.05 h_1 + 0.05 h_2 + 0.75 h_3 + 0.15 h_4. All weights and output examples are illustrative, not measured model predictions.
+The layout follows the earlier encoder-decoder diagram: encoder states on the left, decoder states on the right, contexts in between. A dashed arrow shows s_{i-1} choosing the weights of step i. A solid arrow shows c_i entering the update of s_i, together with the previous decoder state and token; c_i also enters the output distribution. The context alone does not determine the output. The example shows that one input position need not align with the same output position. In the Bahdanau model each h_j concatenates forward and backward encoder states, so it can contain information about surrounding words too. The next slide explains how the alignment MLP and softmax produce these weights.
+Source: https://arxiv.org/abs/1409.0473
+
+---
+class: compact-math
+
+# Learning the alignment
+
+An MLP compares the previous decoder state with each encoder state:
+
+$$e_{ij}=a(s_{i-1},h_j)
+=v_a^\top\tanh(W_s s_{i-1}+W_h h_j+b_a).$$
+
+Normalize **over input positions** $j$, for each fixed decoding step $i$:
+
+$$\alpha_{ij}=\frac{\exp(e_{ij})}{\sum_{r=1}^{T}\exp(e_{ir})}.$$
+
+Then update the decoder and predict a token:
+
+$$s_i=f(s_{i-1},y_{i-1},c_i),\qquad
+p(y_i\mid y_{<i},x)=g(y_{i-1},s_i,c_i).$$
+
+.citation[Bahdanau et al., [2015](https://arxiv.org/abs/1409.0473). All components learn jointly from the translation objective.]
+
+---
+
+# Teacher forcing and generation
+
+.left-column[
+## Training
+
+Feed the **reference** previous token $y^*_{i-1}$ to the decoder.
+
+$$\mathcal L=-\sum_i\log p(y_i^*\mid y_{<i}^*,x)$$
+
+Gradients pass through the weighted sum, softmax, alignment MLP and encoder.
+]
+
+.right-column[
+## Generation
+
+Start with a beginning-of-sequence token.
+
+Feed back the **generated** previous token.
+
+Choose or sample the next token, then repeat until the end-of-sequence token.
+]
+
+.reset-column[]
+
+.takeaway[The RNN decoder still runs sequentially. Attention changes how it reads the input.]
+
+.citation[Practical: [Attention for seq2seq](https://github.com/dataflowr/notebooks/blob/master/Module12/12_seq2seq_attention.ipynb)]
+
+---
+
+# Reading an attention matrix
+
+.diagram.tall[![Illustrative English to French alignment weights. Rows are output tokens and columns are input tokens.](images/module12/alignment.svg)]
+
+Each row answers: **which input positions contribute to this context?**
+
+
+---
+
+# Additive attention in PyTorch
+
+One decoding step, without batching. Let `H` contain the encoder states.
+
+```python
+# H: (T, d_h), s: (d_s,)
+# W_h: Linear(d_h, d_a), W_s: Linear(d_s, d_a)
+# v: Linear(d_a, 1, bias=False)
+
+def context(s, H, W_s, W_h, v):
+    features = torch.tanh(W_h(H) + W_s(s))  # (T, d_a)
+    scores = v(features).squeeze(-1)        # (T,)
+    alpha = scores.softmax(dim=0)          # over input tokens
+    c = alpha @ H                          # (d_h,)
+    return c, alpha
+```
+
+
+
+---
+
+# Practical 1: translation with attention
+
+In [Attention for seq2seq](https://github.com/dataflowr/notebooks/blob/master/Module12/12_seq2seq_attention.ipynb).
+
+1. Follow the encoder and decoder states through one example.
+2. Implement the alignment network and the weighted context.
+3. Train with teacher forcing.
+4. Translate a sentence and plot its attention matrix.
+
+
+.citation[[Solution notebook](https://github.com/dataflowr/notebooks/blob/master/Module12/12_seq2seq_attention_solution.ipynb)]
+
+---
+name: qkv
+
+# Queries, keys and values
+
+Think of retrieving a video from a collection.
+
+| Object | Retrieval example | Attention role |
+|:--|:--|:--|
+| **Query** $q$ | Search request | What information is needed? |
+| **Key** $k_j$ | Video metadata | How well does item $j$ match? |
+| **Value** $v_j$ | Video content | What information does item $j$ provide? |
+
+A retrieval system may select one item. Soft attention instead forms a **weighted combination** of values.
+
+.citation[Retrieval analogy in [Module 12](https://dataflowr.github.io/website/modules/12-attention/)]
+
+---
+
+# Attention as a weighted average
+
+$$a_{ij}=\operatorname{softmax}_{j}\bigl(\operatorname{score}(q_i,k_j)\bigr),
+\qquad y_i=\sum_{j=1}^{T}a_{ij}v_j.$$
+
+- **Queries and keys** determine the weights.
+- **Values** provide the vectors to average.
+- Every query has its own distribution over the keys.
+
+.takeaway[For a random index $J$ with $P(J=j\mid q_i,K)=a_{ij}$, attention computes $y_i=\mathbb E[v_J\mid q_i,K,V]$.]
+
+.small[In RNN attention, the query comes from the decoder and the encoder states supply the keys and values.]
+
+
+
+---
+
+# Scaled dot-product attention
+
+Queries and keys share a dimension $d_k$:
+
+$$\operatorname{score}(q_i,k_j)=\frac{q_i^\top k_j}{\sqrt{d_k}}.$$
+
+If their coordinates are independent, zero-mean and unit-variance,
+
+$$\operatorname{Var}(q_i^\top k_j)=d_k.$$
+
+Dividing by $\sqrt{d_k}$ keeps the score variance at order one under these assumptions.
+
+.takeaway[Large score differences make softmax very concentrated and can make its gradients small.]
+
+.citation[Vaswani et al., [Attention Is All You Need](https://arxiv.org/abs/1706.03762), 2017, §3.2.1]
+
+---
+
+# Matrix notation and shapes
+
+**Convention for these slides: one token per row.**
+
+| Tensor | Shape | Meaning |
+|:--|:--|:--|
+| $Q$ | $S\times d_k$ | $S$ queries |
+| $K$ | $T\times d_k$ | $T$ keys |
+| $V$ | $T\times d_v$ | $T$ values |
+| $A=\operatorname{softmax}_{\mathrm{keys}}(QK^\top/\sqrt{d_k})$ | $S\times T$ | One distribution per query |
+| $Y=AV$ | $S\times d_v$ | One output per query |
+
+
+
+---
+
+# The attention computation
+
+.diagram.tall[![Multiply queries by transposed keys, scale, normalize over keys, and multiply by values.](images/module12/attention-pipeline.svg)]
+
+$$\operatorname{Attention}(Q,K,V)
+=\operatorname{softmax}_{\mathrm{keys}}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V.$$
+
+.question[Which dimension must sum to one in the matrix $A$?]
+
+???
+Answer: the last dimension, corresponding to T key positions. Each row sums to one. Column sums do not generally equal one, and A need not be symmetric even in self-attention.
+
+---
+
+# Self-attention and cross-attention
+
+.left-column[
+## Self-attention
+
+All three projections use the same sequence $X\in\mathbb R^{T\times d}$.
+
+$$Q=XW_Q,\quad K=XW_K,\quad V=XW_V.$$
+
+Each token reads information from tokens in its own sequence.
+]
+
+.right-column[
+## Cross-attention
+
+Queries use $X\in\mathbb R^{S\times d}$, keys and values use $Z\in\mathbb R^{T\times d'}$.
+
+$$Q=XW_Q,\quad K=ZW_K,\quad V=ZW_V.$$
+
+For translation, decoder states can query encoder outputs.
+]
+
+.reset-column[]
+
+.takeaway[“Self” describes where the inputs come from. The attention operation is the same.]
+
+???
+In self-attention W_Q and W_K have shape (d, d_k), and W_V has shape (d, d_v). In cross-attention the key and value projections accept d' input features. Biases can be included. This slide omits them for clarity.
+
+---
+
+# A self-attention layer in PyTorch
+
+```python
+import torch
+from torch import nn
+
+class SelfAttention(nn.Module):
+    def __init__(self, d, d_k, d_v):
+        super().__init__()
+        self.query = nn.Linear(d, d_k, bias=False)
+        self.key = nn.Linear(d, d_k, bias=False)
+        self.value = nn.Linear(d, d_v, bias=False)
+
+    def forward(self, x):                 # (B, T, d)
+        q, k, v = self.query(x), self.key(x), self.value(x)
+        scores = q @ k.transpose(-2, -1) / q.size(-1)**0.5
+        a = scores.softmax(dim=-1)        # (B, T, T)
+        return a @ v, a                   # (B, T, d_v), (B, T, T)
+```
+
+.small[The number of parameters is independent of sequence length $T$.]
+
+???
+This pedagogical version materializes the attention matrix. In torch.nn.Linear the stored weight has shape (out_features, in_features), so the module applies x @ weight.T. This is equivalent to the row-vector convention on the previous slide. No mask or dropout in this implementation.
+
+
+
+---
+
+# Multi-head attention
+
+Each head learns its own projections and computes its own attention matrix.
+
+.diagram[![Three parallel attention heads feed a concatenation and output projection.](images/module12/multihead.svg)]
+
+$$\mathrm{head}_h=\operatorname{Attention}(XW_Q^{(h)},XW_K^{(h)},XW_V^{(h)})$$
+
+$$\operatorname{MHA}(X)=\operatorname{Concat}(\mathrm{head}_1,\ldots,\mathrm{head}_H)W_O.$$
+
+.citation[Vaswani et al., [2017](https://arxiv.org/abs/1706.03762), §3.2.2]
+
+???
+Heads can learn different relationships, but assigning a fixed semantic role to a head is not guaranteed. The output projection mixes features from all heads. This diagram uses three heads only as an illustration.
+
+
+---
+
+# The cost of dense self-attention
+
+For $T$ tokens and width $d$, with total head width of order $d$:
+
+| Operation | Arithmetic cost |
+|:--|:--|
+| Query, key, value and output projections | $O(Td^2)$ |
+| All query–key scores | $O(T^2d)$ |
+| Weighted sums of values | $O(T^2d)$ |
+
+A direct implementation stores $H$ attention matrices of size $T\times T$ per example.
+
+.takeaway[Doubling sequence length multiplies the number of attention scores by four.]
+
+.small[Training can process positions in parallel. Autoregressive generation still produces new tokens sequentially.]
+
+???
+These are dense-attention arithmetic costs, not a prediction of wall-clock time. Efficient fused implementations can avoid materializing the entire attention matrix. The quadratic count of query-key interactions remains for exact dense attention.
+Source: https://arxiv.org/abs/1706.03762, Table 1; PyTorch scaled_dot_product_attention documentation for fused implementations.
+
+---
+name: blocks
+
+# A Transformer block
+
+The course's named-tensor notes use **pre-LayerNorm**:
+
+$$U=X+\operatorname{MHA}(\operatorname{LN}_1(X))$$
+$$Y=U+\operatorname{FFN}(\operatorname{LN}_2(U)).$$
+
+.diagram[![Layer normalization precedes attention and the feed-forward network, with a residual connection around each.](images/module12/preln-block.svg)]
+
+.small[Residual additions require matching shapes. The original 2017 Transformer instead uses post-LayerNorm: $\operatorname{LN}(X+\operatorname{Sublayer}(X))$.]
+
+.citation[[Named tensor notes](https://hackmd.io/@mlelarge/HkVlvrc8j) and [Vaswani et al.](https://arxiv.org/abs/1706.03762)]
+
+---
+class: compact-math
+
+# Layer normalization
+
+For one token vector $x\in\mathbb R^d$, compute statistics **over features**:
+
+$$\mu=\frac1d\sum_{r=1}^{d}x_r,
+\qquad \sigma^2=\frac1d\sum_{r=1}^{d}(x_r-\mu)^2.$$
+
+$$\operatorname{LN}(x)=\gamma\odot\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta,
+\qquad\gamma,\beta\in\mathbb R^d.$$
+
+- Every token has its own mean and variance.
+- The learned $\gamma$ and $\beta$ are shared across positions.
+- $\epsilon>0$ keeps the denominator nonzero.
+
+```python
+norm = nn.LayerNorm(d)
+y = norm(x)  # (B, T, d): normalize the final dimension
+```
+
+???
+LayerNorm does not mix information between tokens or examples. Its affine transform means the final output does not necessarily have mean zero and variance one. The epsilon term is necessary even though simplified mathematical descriptions sometimes omit it.
+Source: https://hackmd.io/@mlelarge/HkVlvrc8j
+
+---
+
+# The position-wise feed-forward network
+
+Apply the **same MLP independently to every token**:
+
+$$\operatorname{FFN}(x)=\operatorname{ReLU}(xW_1+b_1)W_2+b_2.$$
+
+$$W_1\in\mathbb R^{d\times d_{\mathrm{ff}}},\qquad
+W_2\in\mathbb R^{d_{\mathrm{ff}}\times d}.$$
+
+```python
+ffn = nn.Sequential(
+    nn.Linear(d, d_ff),
+    nn.ReLU(),
+    nn.Linear(d_ff, d),
+)
+y = ffn(x)  # (B, T, d)
+```
+
+.takeaway[Attention mixes information across token positions. The FFN transforms the features at each position.]
+
+.citation[Vaswani et al., [2017](https://arxiv.org/abs/1706.03762), §3.3]
+
+---
+
+# A minimal pre-LN block
+
+Using the single-head `SelfAttention` class from earlier:
+
+```python
+class Block(nn.Module):
+    def __init__(self, d, d_k, d_ff):
+        super().__init__()
+        self.ln1 = nn.LayerNorm(d)
+        self.ln2 = nn.LayerNorm(d)
+        self.attn = SelfAttention(d, d_k, d)  # output width = d
+        self.ffn = nn.Sequential(nn.Linear(d, d_ff), nn.ReLU(),
+                                 nn.Linear(d_ff, d))
+
+    def forward(self, x):                    # (B, T, d)
+        update, weights = self.attn(self.ln1(x))
+        x = x + update
+        x = x + self.ffn(self.ln2(x))
+        return x, weights
+```
+
+.small[This teaching block has one head, full attention and no dropout.]
+
+???
+The output shape matches the input. A multi-head attention module with an output projection can replace the single head. To use this block for autoregressive prediction, add a causal mask; the code as shown is deliberately noncausal.
+
+---
+
+# Self-attention and permutations
+
+Let $P$ permute token rows. For full self-attention without position information:
+
+$$Q'=PQ,\qquad K'=PK,\qquad V'=PV.$$
+
+$$A'=\operatorname{softmax}_{\mathrm{keys}}(PQK^\top P^\top/\sqrt{d_k})
+=PAP^\top.$$
+
+Therefore,
+
+$$Y'=A'V'=PAP^\top PV=PY.$$
+
+.takeaway[Permuting the input tokens permutes the outputs in the same way: this is **permutation equivariance**.]
+
+.small[Token-wise LayerNorm, the shared FFN and residual additions preserve this property.]
+
+???
+Equivariance is different from invariance: the output sequence changes order along with the input. The derivation assumes no positional features, no position-dependent biases or masks, and deterministic evaluation without dropout. The general masked property holds if the mask is permuted consistently too.
+
+---
+
+# Positional information
+
+Word order changes meaning:
+
+.token-line[the dog chased the cat]
+.token-line[the cat chased the dog]
+
+A model needs information that identifies **where** a token occurs.
+
+$$X_t=\operatorname{Embedding}(\mathrm{token}_t)+\operatorname{PE}(t).$$
+
+In the original Transformer, for even width $d$:
+
+$$\operatorname{PE}(t,2r)=\sin\!\left(\frac{t}{10000^{2r/d}}\right),\qquad
+\operatorname{PE}(t,2r+1)=\cos\!\left(\frac{t}{10000^{2r/d}}\right).$$
+
+.citation[Vaswani et al., [2017](https://arxiv.org/abs/1706.03762), §3.5. Learned position embeddings are another option.]
+
+???
+Here r ranges from 0 to d/2-1. The original architecture also scales the token embedding by sqrt(d); the first equation shows the additive position mechanism without that convention. If tokens move while positional encodings stay at their positions, this is no longer merely a permutation of the summed input vectors.
+
+---
+class: pe-clocks
+name: pe-clocks
+
+# Positions as clock readings
+
+For $d=8$, $\operatorname{PE}(t)$ is four pairs $(\sin\theta,\cos\theta)$. Each pair is a point on a circle: draw it as a **clock hand** at angle $\theta$.
+
+.diagram[![Left: a pair (sin theta, cos theta) is a point on a circle, drawn as a clock hand at angle theta. Right: the four pairs of PE(t), with angles t, t/10, t/100 and t/1000, drawn as four hands for positions 0, 1, 2, 3, 4 and 47. Compared with position 3, position 4 differs clearly on the first hand only. Position 47 reads the same on the first hand and differs on the second and third.](images/module12/positional-encoding.svg)]
+
+.takeaway[**Fast hands** separate neighboring positions and **slow hands** separate distant ones. Read together, they give every position its own vector.]
+
+.small[Moving $k$ positions rotates each hand by a fixed angle, whatever $t$.<br/>A rotation is a matrix product, so $\operatorname{PE}(t+k)=M_k\operatorname{PE}(t)$ with $M_k$ independent of $t$.]
+
+.citation[With $d=8$, the divisors $10000^{2r/d}$ are $1, 10, 100, 1000$. Vaswani et al., [2017](https://arxiv.org/abs/1706.03762), §3.5]
+
+???
+What a hand is. PE(t) has d numbers and the formula produces them two by two: a sine and a cosine of the same angle theta. Two numbers (sin theta, cos theta) are the coordinates of a point on the unit circle, so one pair can be drawn as one clock hand: sine is the horizontal offset of the tip, cosine the vertical offset. At theta = 0 the hand points up, and it turns clockwise as theta grows. With d = 8 there are four pairs. Their angles are t, t/10, t/100 and t/1000, because 10000^(2r/8) = 10^r for r = 0, 1, 2, 3.
+Reading the grid. Each row follows one pair across positions, and each column is one position: the four hands in a column are the eight numbers added to that token's embedding. The first hand turns by 1 radian, about 57 degrees, per position and comes back to the top every 6.3 positions. Each next hand is ten times slower, so the last two hardly move over the positions shown.
+The comparison with t = 3. At t = 4 only the first hand has clearly moved, by 57 degrees; the others moved by 5.7 degrees or less. At t = 47 the first hand has made almost exactly seven turns, because 44 is close to 14 pi, and reads the same as at t = 3 within 1 degree. The second hand sits 108 degrees away and the third 25 degrees away. A single hand is either precise or unambiguous, not both. The hour, minute and second hands of a clock, or the digits of a counter, work the same way.
+Common questions. Why both sine and cosine: the sine alone does not determine the angle, the pair does, and with the pair a shift is a rotation. Why add instead of concatenate: adding keeps the width d, and the model can learn to keep token and position information in different directions. Concatenation would also work but widens every layer. Why 10000: it sets the slowest period, which approaches 2 pi times 10000 positions for large d. Is it learned: no, so PE(t) is defined for every t. Whether a trained model generalizes to longer sequences is a separate question. The paper reports nearly identical results with learned position embeddings.
+The matrix M_k is block diagonal: one 2 by 2 rotation by the angle omega_r k for each pair, with omega_r = 10000^(-2r/d). It follows from the angle-addition formulas for sine and cosine. This is the reason the paper gives for choosing sinusoids: a linear layer can express a fixed offset in the same way at every position.
+For a fixed offset k, the dot product of PE(t) and PE(t+k) is the sum over the pairs of cos(omega_r k), with omega_r = 10000^(-2r/d). It does not depend on t.
+With d = 512 as in the paper there are 256 hands, and consecutive speeds differ by a factor of about 1.04 instead of 10.
+Source: https://arxiv.org/abs/1706.03762, section 3.5.
+
+---
+name: masking
+
+# Masking unavailable positions
+
+Positional encodings say **where** each token is. A mask says **which positions a query may read**: no later tokens when predicting the next one, and no padding.
+
+Before softmax, add $M_{ij}=0$ for allowed keys and $-\infty$ for blocked keys, whose weights become zero.
+
+$$A=\operatorname{softmax}_{\mathrm{keys}}\left(QK^\top/\sqrt{d_k}+M\right).$$
+
+.left-column[
+## Causal mask
+
+Query $i$ reads only keys $j\le i$.
+
+<table class="mask">
+<tr><th>query / key</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+<tr><th>1</th><td class="allowed">0</td><td class="blocked">−∞</td><td class="blocked">−∞</td><td class="blocked">−∞</td></tr>
+<tr><th>2</th><td class="allowed">0</td><td class="allowed">0</td><td class="blocked">−∞</td><td class="blocked">−∞</td></tr>
+<tr><th>3</th><td class="allowed">0</td><td class="allowed">0</td><td class="allowed">0</td><td class="blocked">−∞</td></tr>
+<tr><th>4</th><td class="allowed">0</td><td class="allowed">0</td><td class="allowed">0</td><td class="allowed">0</td></tr>
+</table>
+]
+
+.right-column[
+## Padding mask
+
+Sequences in a batch may have different lengths.
+
+Block padded **key positions** so they contribute no value to real queries.
+
+Exclude padded output positions from the loss as well.
+]
+
+???
+Transition from the previous slides: so far every query could read every key, and positional encodings only told the model where each token sits. Two situations require hiding some positions. In next-token prediction, the output at a position must not depend on later tokens, otherwise the model could read the answer. In a batch, shorter sequences are padded, and the padding carries no information. Both are handled by the same mechanism: an additive mask before the softmax. Since exp(-infinity) = 0, a blocked key gets weight exactly zero and the remaining weights still sum to one.
+The causal mask allows the current position and earlier positions. The token at the current input position is already known; its output predicts the next token. In a manual softmax implementation, ensure every evaluated query row has at least one allowed key to avoid an all-minus-infinity row.
+
+---
+
+# Causal attention in PyTorch
+
+```python
+# q, k: (B, T, d_k), v: (B, T, d_v)
+T = q.size(-2)
+scores = q @ k.transpose(-2, -1) / q.size(-1)**0.5
+allowed = torch.ones(T, T, dtype=torch.bool, device=q.device).tril()
+scores = scores.masked_fill(~allowed, float('-inf'))
+a = scores.softmax(dim=-1)
+y = a @ v
+```
+
+The library also provides a combined operation:
+
+```python
+import torch.nn.functional as F
+# q, k, v: (B, H, T, head_dim)
+y = F.scaled_dot_product_attention(q, k, v,
+                                   is_causal=True, dropout_p=0.0)
+```
+
+.citation[[PyTorch documentation](https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html)]
+
+???
+The library call returns the output, not the attention weights. dropout_p=0.0 explicitly disables dropout. For this function a Boolean attn_mask uses True for allowed positions; other PyTorch attention APIs can use different mask conventions. Always check the specific API. The two code blocks are alternatives and have separately stated input shapes.
+---
+
+# Where attention appears in a Transformer
+
+| Component | Queries | Keys and values | Mask |
+|:--|:--|:--|:--|
+| Encoder self-attention | Source tokens | Source tokens | Padding |
+| Decoder self-attention | Target prefix | Target prefix | Causal + padding |
+| Decoder cross-attention | Decoder states | Encoder outputs | Source padding |
+
+A decoder-only language model uses a stack of **causal self-attention** blocks.
+
+An output projection maps each final token representation to vocabulary logits.
+
+.citation[Vaswani et al., [2017](https://arxiv.org/abs/1706.03762), §3.2.3]
+
+???
+The original encoder-decoder Transformer includes a cross-attention sublayer in each decoder block. The minimal pre-LN code shown earlier has no such sublayer. Decoder-only models need no encoder outputs. Both use positional information and an autoregressive output distribution for generation.
+
+---
+
+# Next-token prediction
+
+Training pairs are **shifted by one position**:
+
+| Position | 1 | 2 | 3 | 4 |
+|:--|:--|:--|:--|:--|
+| Input | BOS | I | love | learning |
+| Target | I | love | learning | EOS |
+
+A causal mask lets position $t$ see input tokens up to and including $t$.
+
+$$p(\mathrm{next\ token}\mid\mathrm{prefix})
+=\operatorname{softmax}(h_tW_{\mathrm{vocab}}+b).$$
+
+.takeaway[During training, compute all positions together. During generation, append one token and repeat.]
+
+???
+BOS and EOS denote beginning and end of sequence. The shifted targets prevent a model from simply reading the token it is asked to predict. Teacher forcing provides the reference prefix during training. The vocabulary softmax is distinct from the attention softmax over key positions.
+
+
+---
+name: practicals
+
+# Practical 2: an identity map
+
+Open [Hacking a simple Transformer block](https://github.com/dataflowr/notebooks/blob/master/Module12/GPT_hist.ipynb) ([Colab](https://colab.research.google.com/github/dataflowr/notebooks/blob/master/Module12/GPT_hist.ipynb)).
+
+Use one-hot token vectors and choose
+
+$$W_Q=W_K=cI,\qquad W_V=I.$$
+
+- Equal tokens have score $c^2/\sqrt{d_k}$.
+- Different tokens have score $0$.
+- For large $c$, attention concentrates on positions with the **same token**.
+
+.takeaway[All matching values are identical. Their weighted average approximately reproduces the input token.]
+
+.small[The notebook omits LayerNorm and skip connections for this construction. With finite scores, softmax attention is only approximately selective.]
+
+???
+Repeated tokens do not prevent identity at the level of token representations: attention can average multiple identical values. In finite-precision arithmetic, very large scores may make nonmatching weights underflow to zero, but the mathematical softmax has positive weights for every finite logit. A linear readout can map a one-hot vector back to its token index.
+
+---
+
+# Practical 3: token histograms
+
+Replace each ordinary token with its **number of occurrences** in the sequence.
+
+| Input | sentinel | a | a | b | a | b | c |
+|:--|:--|:--|:--|:--|:--|:--|:--|
+| Output | 0 | 3 | 3 | 2 | 3 | 2 | 1 |
+
+1. Choose query, key and value projections by hand.
+2. Inspect the attention matrix before defining the readout.
+3. Build the token-wise function that returns the count.
+4. Test repeated tokens and permutations of the same sequence.
+
+
+
+.citation[[Histogram notebook](https://github.com/dataflowr/notebooks/blob/master/Module12/GPT_hist.ipynb), inspired by [Thinking Like Transformers](https://arxiv.org/abs/2106.06981)]
+
+???
+The histogram task uses full attention, not causal attention: every occurrence in the entire sequence counts. The notebook calls the model a toy GPT, but its counting construction need not be an autoregressive language model. The sentinel is a dedicated extra token, encoded as zero in the notebook.
+
+---
+
+# A hint for the histogram task
+
+A normalized average hides the number of identical items.
+
+Add a **sentinel with a distinct value**. For a query token occurring $m$ times, make its $m$ matches and the sentinel equally preferred.
+
+$$v_{\mathrm{sentinel}}=1,\qquad v_{\mathrm{ordinary}}=0.$$
+
+If attention concentrates uniformly on those $m+1$ positions,
+
+$$y\approx\frac{1}{m+1},\qquad m\approx\frac1y-1.$$
+
+
+???
+One construction for one-hot embeddings: choose scores L for pairs (ordinary query, same token key), L for (any query, sentinel key), and 0 otherwise. The sentinel query then strongly prefers only its own key. Such a score matrix can be factored as QK^T using sufficiently wide learned linear projections. Use a value projection whose first coordinate is the sentinel indicator and whose other coordinates are zero. In the ideal hard-selection limit y=1 for the sentinel, giving zero. For finite L, both statements are approximate; test tolerances. The notebook permits an arbitrary function as a stand-in for the MLP, so the reciprocal readout is an illustration rather than an exact ReLU-MLP representation on all positive real numbers.
+
+
+---
+
+# Main ideas
+
+- Attention computes a **query-dependent weighted average** of values.
+- Queries and keys produce scores. Softmax turns scores into weights.
+- Self-attention derives queries, keys and values from the same sequence.
+- Multiple heads learn several attention computations in parallel.
+- A Transformer block combines attention, an MLP, normalization and residual connections.
+- Positions and masks control how the model uses sequence order.
+
+.takeaway[Keep track of three axes: query positions, key positions and features.]
+
+---
+class: references
+name: resources
+
+# Reading and practicals
+
+- [Module 12: Attention and Transformers](https://dataflowr.github.io/website/modules/12-attention/)
+- Bahdanau, Cho and Bengio, [Neural Machine Translation by Jointly Learning to Align and Translate](https://arxiv.org/abs/1409.0473), ICLR 2015
+- Vaswani et al., [Attention Is All You Need](https://arxiv.org/abs/1706.03762), NeurIPS 2017
+- [Attention for seq2seq](https://github.com/dataflowr/notebooks/blob/master/Module12/12_seq2seq_attention.ipynb) and [solution](https://github.com/dataflowr/notebooks/blob/master/Module12/12_seq2seq_attention_solution.ipynb)
+- [Transformers using Named Tensor Notation](https://hackmd.io/@mlelarge/HkVlvrc8j)
+- [LLM Visualization](https://bbycroft.net/llm), Brendan Bycroft
+- [Toy Transformer and histograms](https://github.com/dataflowr/notebooks/blob/master/Module12/GPT_hist.ipynb) ([Colab](https://colab.research.google.com/github/dataflowr/notebooks/blob/master/Module12/GPT_hist.ipynb))
+- Weiss, Goldberg and Yahav, [Thinking Like Transformers](https://arxiv.org/abs/2106.06981), ICML 2021
+
+---
+class: end-slide, center, middle
+count: false
+
+## Your turn
+
+Implement the attention layer, inspect its weights,<br/>and make the toy Transformer count.
+
+    </textarea>
+  <script src="./assets/remark-latest.min.js"></script>
+  <script src="./assets/katex.min.js"></script>
+  <script>
+    // Protect TeX from Markdown emphasis and Remark's bracket syntax.
+    // Keep the editable source above in ordinary $...$ / $$...$$ notation.
+    var source = document.getElementById("source").value.replace(
+      /\$\$[\s\S]*?\$\$|\$[^\n$]*?\$/g,
+      function (math) {
+        var display = math.slice(0, 2) === "$$";
+        var delimiterLength = display ? 2 : 1;
+        var tex = math.slice(delimiterLength, -delimiterLength);
+        return '<span class="math-source" data-display="' + display +
+          '" data-tex="' + encodeURIComponent(tex) + '"></span>';
+      }
+    );
+    var slideshow = remark.create({
+      source: source,
+      highlightLanguage: "python",
+      highlightStyle: "github",
+      highlightSpans: true,
+      highlightLines: true,
+      ratio: "16:9",
+      slideNumberFormat: function (current, total) {
+        return '<div class="progress-bar-container">' + current + '/' + total +
+          '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br/><br/>' +
+          '<div class="progress-bar" style="width:' + (current / total * 100) + '%"></div></div>';
+      }
+    }, function () {
+      document.querySelectorAll(".math-source").forEach(function (element) {
+        katex.render(decodeURIComponent(element.dataset.tex), element, {
+          displayMode: element.dataset.display === "true",
+          throwOnError: false
+        });
+      });
+    });
+  </script>
+</body>
+
+</html>

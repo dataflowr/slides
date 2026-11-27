@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1232 344" role="img" aria-labelledby="title desc">
+  <title id="title">Each decoding step builds its own context from the same encoder states</title>
+  <desc id="desc">Encoder states h1 to h4 are on the left, above the input tokens I, love, deep, learning. Decoder states s1 to s4 are on the right, below the output tokens J', aime, l'apprentissage, profond. Two context vectors sit between them. At step two, decoder state s1 chooses the weights 0.05, 0.85, 0.05, 0.05 over the encoder states; their weighted sum is the context c2, which feeds s2, and s2 outputs aime. At step four, s3 chooses the weights 0.05, 0.05, 0.75, 0.15; their weighted sum is the context c4, which feeds s4, and s4 outputs profond.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#005ea8"/>
+    </marker>
+  </defs>
+  <g font-family="Rubik, Arial, sans-serif" text-anchor="middle" font-size="22" fill="#354046">
+
+    <!-- Decoder (right): output tokens on top -->
+    <text x="780" y="26">J’</text>
+    <text x="912" y="26">aime</text>
+    <text x="1044" y="26">l’apprentissage</text>
+    <text x="1176" y="26">profond</text>
+    <g fill="none" stroke="#005ea8" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M780,57 V37"/>
+      <path d="M912,57 V37"/>
+      <path d="M1044,57 V37"/>
+      <path d="M1176,57 V37"/>
+      <path d="M825,81 H867"/>
+      <path d="M957,81 H999"/>
+      <path d="M1089,81 H1131"/>
+    </g>
+    <g fill="#edf5fb" stroke="#005ea8" stroke-width="2">
+      <rect x="736" y="58" width="88" height="46" rx="5"/>
+      <rect x="868" y="58" width="88" height="46" rx="5"/>
+      <rect x="1000" y="58" width="88" height="46" rx="5"/>
+      <rect x="1132" y="58" width="88" height="46" rx="5"/>
+    </g>
+    <g fill="#005ea8" font-size="24">
+      <text x="780" y="89">s<tspan dy="6" font-size="16">1</tspan></text>
+      <text x="912" y="89">s<tspan dy="6" font-size="16">2</tspan></text>
+      <text x="1044" y="89">s<tspan dy="6" font-size="16">3</tspan></text>
+      <text x="1176" y="89">s<tspan dy="6" font-size="16">4</tspan></text>
+    </g>
+
+    <!-- Attention weights: one row per output step, one column per encoder state -->
+    <text x="279" y="104" font-size="20" fill="#005ea8">Weights <tspan font-style="italic">α</tspan><tspan dy="5" font-size="14" font-style="italic">ij</tspan><tspan dy="-5" dx="5">on encoder states</tspan></text>
+    <g font-size="20" text-anchor="end">
+      <text x="62" y="148"><tspan font-style="italic">i</tspan> = 2</text>
+      <text x="62" y="202"><tspan font-style="italic">i</tspan> = 4</text>
+    </g>
+    <g fill="#e9f1f8">
+      <rect x="74" y="118" width="98" height="46"/>
+      <rect x="282" y="118" width="98" height="46"/>
+      <rect x="386" y="118" width="98" height="46"/>
+      <rect x="74" y="172" width="98" height="46"/>
+      <rect x="178" y="172" width="98" height="46"/>
+    </g>
+    <rect x="178" y="118" width="98" height="46" fill="#005ea8"/>
+    <rect x="282" y="172" width="98" height="46" fill="#1e72b2"/>
+    <rect x="386" y="172" width="98" height="46" fill="#d0e2ef"/>
+    <text x="123" y="149">0.05</text>
+    <text x="227" y="149" fill="white">0.85</text>
+    <text x="331" y="149">0.05</text>
+    <text x="435" y="149">0.05</text>
+    <text x="123" y="203">0.05</text>
+    <text x="227" y="203">0.05</text>
+    <text x="331" y="203" fill="white">0.75</text>
+    <text x="435" y="203">0.15</text>
+
+    <!-- Contexts (middle) -->
+    <g fill="none" stroke="#005ea8" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M490,141 H599"/>
+      <path d="M490,195 H599"/>
+    </g>
+    <g font-size="16">
+      <text x="543" y="133">weighted sum</text>
+      <text x="543" y="187">weighted sum</text>
+    </g>
+    <g fill="#eef7f3" stroke="#5aaa95" stroke-width="2">
+      <rect x="600" y="118" width="90" height="46" rx="5"/>
+      <rect x="600" y="172" width="90" height="46" rx="5"/>
+    </g>
+    <g fill="#267765" font-size="24">
+      <text x="645" y="149">c<tspan dy="6" font-size="16">2</tspan></text>
+      <text x="645" y="203">c<tspan dy="6" font-size="16">4</tspan></text>
+    </g>
+
+    <!-- Decoder state chooses the weights (dashed), context feeds the next state (solid) -->
+    <g fill="none" stroke="#005ea8" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#arrow)">
+      <path d="M691,130 H772 Q780,130 780,122 V105"/>
+      <path d="M691,184 H1036 Q1044,184 1044,176 V105"/>
+    </g>
+    <g fill="none" stroke="#005ea8" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M691,152 H904 Q912,152 912,144 V105"/>
+      <path d="M691,206 H1168 Q1176,206 1176,198 V105"/>
+    </g>
+
+    <!-- Encoder (left): input tokens at the bottom -->
+    <g fill="none" stroke="#005ea8" stroke-width="2" marker-end="url(#arrow)">
+      <path d="M123,242 V220"/>
+      <path d="M227,242 V220"/>
+      <path d="M331,242 V220"/>
+      <path d="M435,242 V220"/>
+      <path d="M160,266 H190"/>
+      <path d="M264,266 H294"/>
+      <path d="M368,266 H398"/>
+      <path d="M123,314 V290"/>
+      <path d="M227,314 V290"/>
+      <path d="M331,314 V290"/>
+      <path d="M435,314 V290"/>
+    </g>
+    <g fill="#edf5fb" stroke="#005ea8" stroke-width="2">
+      <rect x="87" y="243" width="72" height="46" rx="5"/>
+      <rect x="191" y="243" width="72" height="46" rx="5"/>
+      <rect x="295" y="243" width="72" height="46" rx="5"/>
+      <rect x="399" y="243" width="72" height="46" rx="5"/>
+    </g>
+    <g fill="#005ea8" font-size="24">
+      <text x="123" y="274">h<tspan dy="6" font-size="16">1</tspan></text>
+      <text x="227" y="274">h<tspan dy="6" font-size="16">2</tspan></text>
+      <text x="331" y="274">h<tspan dy="6" font-size="16">3</tspan></text>
+      <text x="435" y="274">h<tspan dy="6" font-size="16">4</tspan></text>
+    </g>
+    <text x="123" y="336">I</text>
+    <text x="227" y="336">love</text>
+    <text x="331" y="336">deep</text>
+    <text x="435" y="336">learning</text>
+
+    <!-- Legend -->
+    <g fill="none" stroke="#005ea8" stroke-width="2">
+      <path d="M770,268 H826" stroke-dasharray="6 5" marker-start="url(#arrow)"/>
+      <path d="M770,302 H826" marker-end="url(#arrow)"/>
+    </g>
+    <g font-size="19" text-anchor="start">
+      <text x="842" y="274"><tspan font-style="italic">s</tspan><tspan dy="5" font-size="14"><tspan font-style="italic">i</tspan>−1</tspan><tspan dy="-5" dx="5">chooses the weights</tspan></text>
+      <text x="842" y="308"><tspan font-style="italic">c</tspan><tspan dy="5" font-size="14" font-style="italic">i</tspan><tspan dy="-5" dx="5">feeds the next state</tspan><tspan dx="5" font-style="italic">s</tspan><tspan dy="5" font-size="14" font-style="italic">i</tspan></text>
+    </g>
+  </g>
+</svg>

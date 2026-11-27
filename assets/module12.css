@@ -1,0 +1,37 @@
+/* Additions for Module 12. The shared course theme stays in slides.css. */
+.remark-slide-content { padding-bottom: 5.4em; }
+.remark-slide-content h1 { font-size: 2.1em; }
+.left-column, .right-column { width: 48%; }
+.remark-slide-content .small { font-size: 0.88em; }
+.remark-slide-content .remark-code { font-size: 0.83em; line-height: 1.45; }
+.remark-slide-content pre { margin: 0.8em 0; }
+.remark-slide-content table { width: 100%; font-size: 0.9em; border-collapse: collapse; }
+.remark-slide-content tbody { font-size: 1em; }
+.remark-slide-content th { background: #edf5fb; color: #005ea8; }
+.remark-slide-content td, .remark-slide-content th { padding: 10px 13px; }
+.remark-slide-content td { border-bottom: 1px solid #e2e2e2; }
+.diagram img { display: block; width: 100%; height: 260px; object-fit: contain; margin: 0.8em auto; }
+.diagram.tall img { height: 320px; }
+.diagram.short img { height: 220px; }
+.takeaway { display: block; border-left: 4px solid #5aaa95; padding: 0.35em 0.9em; margin: 1em 0; }
+.question { color: #258212; margin-top: 1em; }
+.citation { font-size: 0.68em; opacity: 1; bottom: 2.5em; }
+.citation:before { content: ''; border-top: 1px solid #d8c7dd; width: 75px; margin-bottom: 0.35em; }
+.compact-math .katex-display { margin: 0.7em 0; }
+.axis { color: #800080; font-weight: bold; }
+.token-line { text-align: center; font-family: monospace; font-size: 1.3em; letter-spacing: 0.1em; padding: 0.5em; }
+.mask td, .mask th { text-align: center; padding: 8px; }
+.mask .blocked { color: #777; background: #eee; }
+.mask .allowed { background: #e2f1e9; color: #125d46; }
+.references { font-size: 0.88em; }
+@media print { .remark-slide-content { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.reset-column { clear: both; display: block; }
+.takeaway { clear: both; }
+.token-line { display: block; }
+.math-source[data-display="true"] { display: block; }
+.end-slide h2 { color: white; }
+.token-context .diagram img { height: 290px; margin: 0.6em auto; }
+.token-context .katex-display { margin: 0.6em 0; }
+.token-context .takeaway { margin-top: 0.7em; }
+.pe-clocks .diagram img { height: 300px; margin: 0.4em auto; }
+.pe-clocks .takeaway { margin: 0.5em 0; }
